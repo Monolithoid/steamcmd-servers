@@ -158,10 +158,13 @@ CONFIG_VARIABLES=(
   PC_REMEMBER_PROMPT_VALUES
   ASSETTO_CORSA_ENABLED
   SUBNAUTICA_ENABLED
+  PLANET_CRAFTER_ENABLED
   ASSETTO_CORSA_LOCAL_DIR
   SUBNAUTICA_LOCAL_DIR
+  PLANET_CRAFTER_LOCAL_DIR
   ASSETTO_CORSA_REMOTE_DIR
   SUBNAUTICA_REMOTE_DIR
+  PLANET_CRAFTER_REMOTE_DIR
   STEAM_LOGIN
   STEAM_PASSWORD
   STEAM_GUARD_CODE
@@ -193,12 +196,16 @@ PC_REMEMBER_PROMPT_VALUES="${PC_REMEMBER_PROMPT_VALUES:-1}"
 
 ASSETTO_CORSA_ENABLED="${ASSETTO_CORSA_ENABLED:-1}"
 SUBNAUTICA_ENABLED="${SUBNAUTICA_ENABLED:-1}"
+# Disabled by default so existing setups do not start downloading a new game.
+PLANET_CRAFTER_ENABLED="${PLANET_CRAFTER_ENABLED:-0}"
 
 ASSETTO_CORSA_LOCAL_DIR="${ASSETTO_CORSA_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/assetto-corsa}"
 SUBNAUTICA_LOCAL_DIR="${SUBNAUTICA_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/subnautica}"
+PLANET_CRAFTER_LOCAL_DIR="${PLANET_CRAFTER_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/planet-crafter}"
 
 ASSETTO_CORSA_REMOTE_DIR="${ASSETTO_CORSA_REMOTE_DIR:-${VPS_BASE_DIR}/assetto-corsa}"
 SUBNAUTICA_REMOTE_DIR="${SUBNAUTICA_REMOTE_DIR:-${VPS_BASE_DIR}/subnautica}"
+PLANET_CRAFTER_REMOTE_DIR="${PLANET_CRAFTER_REMOTE_DIR:-${VPS_BASE_DIR}/planet-crafter-game}"
 
 PROMPT_CACHE_VARIABLES=(
   STEAM_LOGIN
@@ -399,8 +406,10 @@ refresh_vps_ssh_target() {
 refresh_derived_directories() {
   ASSETTO_CORSA_LOCAL_DIR="${ASSETTO_CORSA_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/assetto-corsa}"
   SUBNAUTICA_LOCAL_DIR="${SUBNAUTICA_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/subnautica}"
+  PLANET_CRAFTER_LOCAL_DIR="${PLANET_CRAFTER_LOCAL_DIR:-${PC_STEAM_APPS_DIR}/planet-crafter}"
   ASSETTO_CORSA_REMOTE_DIR="${ASSETTO_CORSA_REMOTE_DIR:-${VPS_BASE_DIR}/assetto-corsa}"
   SUBNAUTICA_REMOTE_DIR="${SUBNAUTICA_REMOTE_DIR:-${VPS_BASE_DIR}/subnautica}"
+  PLANET_CRAFTER_REMOTE_DIR="${PLANET_CRAFTER_REMOTE_DIR:-${VPS_BASE_DIR}/planet-crafter-game}"
 }
 
 print_startup_setting() {
@@ -457,6 +466,10 @@ print_startup_settings_summary() {
   print_startup_setting "Subnautica enabled" "${SUBNAUTICA_ENABLED}"
   print_startup_setting "Subnautica local dir" "${SUBNAUTICA_LOCAL_DIR}"
   print_startup_setting "Subnautica VPS dir" "${SUBNAUTICA_REMOTE_DIR}"
+
+  print_startup_setting "Planet Crafter enabled" "${PLANET_CRAFTER_ENABLED}"
+  print_startup_setting "Planet Crafter local dir" "${PLANET_CRAFTER_LOCAL_DIR}"
+  print_startup_setting "Planet Crafter VPS dir" "${PLANET_CRAFTER_REMOTE_DIR}"
 }
 
 confirm_startup_settings() {
@@ -531,6 +544,9 @@ require_startup_settings() {
   validate_required_value SUBNAUTICA_ENABLED || return $?
   validate_required_value SUBNAUTICA_LOCAL_DIR || return $?
   validate_required_value SUBNAUTICA_REMOTE_DIR || return $?
+  validate_required_value PLANET_CRAFTER_ENABLED || return $?
+  validate_required_value PLANET_CRAFTER_LOCAL_DIR || return $?
+  validate_required_value PLANET_CRAFTER_REMOTE_DIR || return $?
 }
 
 prompt_for_startup_settings() {
@@ -818,6 +834,13 @@ main() {
 
   total=$((total + 1))
   if run_target "${SUBNAUTICA_ENABLED}" "Subnautica" "264710" "${SUBNAUTICA_LOCAL_DIR}" "${SUBNAUTICA_REMOTE_DIR}" "windows"; then
+    success=$((success + 1))
+  else
+    failed=$((failed + 1))
+  fi
+
+  total=$((total + 1))
+  if run_target "${PLANET_CRAFTER_ENABLED}" "The Planet Crafter" "1284190" "${PLANET_CRAFTER_LOCAL_DIR}" "${PLANET_CRAFTER_REMOTE_DIR}" "windows"; then
     success=$((success + 1))
   else
     failed=$((failed + 1))

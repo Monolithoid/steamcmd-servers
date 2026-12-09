@@ -24,6 +24,8 @@ This repo contains:
   - `monolithoid/abioticfactor-server`
   - `monolithoid/icarus-server`
   - `monolithoid/subnautica-nitrox-server`
+- **Community server (no image built here)**
+  - [`games/planet-crafter`](./games/planet-crafter/README.md): compose file for the upstream The Planet Crafter server image
 
 ## Repository dependencies (Mermaid)
 
@@ -130,6 +132,10 @@ Default targets:
 - Assetto Corsa Dedicated Server (`302550`) copied to `/opt/gaming/assetto-corsa`.
 - Subnautica (`264710`) copied to `/opt/gaming/subnautica` for the Nitrox server.
 
+Optional target, disabled by default (`PLANET_CRAFTER_ENABLED=1` to enable):
+
+- The Planet Crafter (`1284190`) copied to `/opt/gaming/planet-crafter-game` for the community server in `games/planet-crafter`.
+
 Run the script directly from a Bash-compatible environment:
 
 ```bash
@@ -181,6 +187,7 @@ Default openings:
 - Abiotic Factor: `7777/udp`, `27015/udp`.
 - ICARUS: `17777/udp`, `27015/udp`.
 - Subnautica Nitrox: `11000/udp`, `11000/tcp`.
+- The Planet Crafter: `7777/udp`.
 
 If you need persistent firewall overrides, copy `vps/configureGaming.env.example` to `vps/configureGaming.env` and edit it before running the script.
 
@@ -286,4 +293,30 @@ docker run -d \
   -v /opt/gaming/subnautica:/subnautica:ro \
   -v /opt/gaming/subnautica-nitrox:/opt/nitrox \
   monolithoid/subnautica-nitrox-server:latest
+```
+
+### The Planet Crafter (AppID `1284190`)
+
+The game has no official dedicated server and SteamCMD refuses anonymous downloads for it (`No subscription`). The community server in
+[`games/planet-crafter`](./games/planet-crafter/README.md) runs from an upstream image (no image is built here) and needs the game files
+mounted read-only. Download them on a PC with an account that owns the game, then copy them to the VPS:
+
+```bash
+# On the PC (prompts for the Steam password and Steam Guard code)
+PLANET_CRAFTER_ENABLED=1 ASSETTO_CORSA_ENABLED=0 SUBNAUTICA_ENABLED=0 ./pc/updateGaming.sh
+
+# On the VPS: open 7777/udp, then start the server
+./vps/configureGaming.sh
+cd games/planet-crafter && docker compose up -d
+```
+
+Manual download on a machine that owns the game:
+
+```bash
+steamcmd \
+  +@sSteamCmdForcePlatformType windows \
+  +force_install_dir /opt/gaming/planet-crafter-game \
+  +login <steam_user> \
+  +app_update 1284190 validate \
+  +quit
 ```

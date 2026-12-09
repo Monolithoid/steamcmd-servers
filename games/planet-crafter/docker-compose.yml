@@ -1,0 +1,53 @@
+services:
+  planet-crafter:
+    # Community dedicated server (GPL-3.0). No image is built in this repository.
+    # The tag pins the image, but an in-place `pcds upgrade` stores a newer release
+    # in /data/bin, and that release takes precedence over the image tag.
+    image: ghcr.io/perara/planet-crafter-dedicated-server:0.8.10
+    container_name: planet-crafter
+    # Restarts in a loop while /game is empty (the server exits with an error).
+    restart: unless-stopped
+    stop_grace_period: 90s
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      # Invite codes need Steam credentials: out of scope here.
+      PCDS_STEAM: "off"
+    # Uncomment to create a new world on another planet (default: Prime).
+    # command: ["--planet", "Selenea"]
+    volumes:
+      # Server data: worlds, backups, server.env (contains the admin token).
+      - ${PLANET_CRAFTER_DATA_DIR:-/opt/gaming/planet-crafter}:/data
+      # Game files copied from the PC, never downloaded on the VPS.
+      - ${PLANET_CRAFTER_GAME_DIR:-/opt/gaming/planet-crafter-game}:/game:ro
+    ports:
+      # Game traffic is raw UDP: published directly, not through Traefik.
+      - "${PLANET_CRAFTER_GAME_PORT:-7777}:7777/udp"
+      # Admin HTTP API: loopback only, reach it through an SSH tunnel. The API listens on
+      # 0.0.0.0 inside the container, so other containers on the same network can reach it
+      # (protected only by the admin token): do not attach this service to shared networks.
+      - "127.0.0.1:${PLANET_CRAFTER_ADMIN_PORT:-7782}:7782"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+    pids_limit: 1024
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
