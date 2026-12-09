@@ -106,6 +106,7 @@ CONFIG_VARIABLES=(
   ABIOTIC_FACTOR_FIREWALL_ENABLED
   ICARUS_FIREWALL_ENABLED
   NITROX_FIREWALL_ENABLED
+  PLANET_CRAFTER_FIREWALL_ENABLED
   RUST_SERVER_PORT
   RUST_RCON_PORT
   RUST_QUERY_PORT
@@ -117,6 +118,7 @@ CONFIG_VARIABLES=(
   ICARUS_GAME_PORT
   ICARUS_QUERY_PORT
   NITROX_GAME_PORT
+  PLANET_CRAFTER_GAME_PORT
 )
 
 remember_config_overrides "${CONFIG_VARIABLES[@]}"
@@ -142,6 +144,7 @@ STARRUPTURE_FIREWALL_ENABLED="${STARRUPTURE_FIREWALL_ENABLED:-1}"
 ABIOTIC_FACTOR_FIREWALL_ENABLED="${ABIOTIC_FACTOR_FIREWALL_ENABLED:-1}"
 ICARUS_FIREWALL_ENABLED="${ICARUS_FIREWALL_ENABLED:-1}"
 NITROX_FIREWALL_ENABLED="${NITROX_FIREWALL_ENABLED:-1}"
+PLANET_CRAFTER_FIREWALL_ENABLED="${PLANET_CRAFTER_FIREWALL_ENABLED:-1}"
 
 RUST_SERVER_PORT="${RUST_SERVER_PORT:-28015}"
 RUST_RCON_PORT="${RUST_RCON_PORT:-28016}"
@@ -159,6 +162,8 @@ ICARUS_GAME_PORT="${ICARUS_GAME_PORT:-17777}"
 ICARUS_QUERY_PORT="${ICARUS_QUERY_PORT:-27015}"
 
 NITROX_GAME_PORT="${NITROX_GAME_PORT:-11000}"
+
+PLANET_CRAFTER_GAME_PORT="${PLANET_CRAFTER_GAME_PORT:-7777}"
 
 require_command() {
   local command_name="$1"
@@ -332,6 +337,19 @@ configure_nitrox_ports() {
   return 0
 }
 
+configure_planet_crafter_ports() {
+  step "Configuring The Planet Crafter firewall ports"
+
+  if [[ "${PLANET_CRAFTER_FIREWALL_ENABLED}" != "1" ]]; then
+    warn "Planet Crafter firewall rules are disabled (PLANET_CRAFTER_FIREWALL_ENABLED=${PLANET_CRAFTER_FIREWALL_ENABLED})"
+    return 0
+  fi
+
+  allow_ufw_port "${PLANET_CRAFTER_GAME_PORT}" "udp" "planet-crafter-game" || return $?
+
+  return 0
+}
+
 configure_firewall_ports() {
   local failed=0
 
@@ -341,6 +359,7 @@ configure_firewall_ports() {
   configure_abiotic_factor_ports || failed=$((failed + 1))
   configure_icarus_ports || failed=$((failed + 1))
   configure_nitrox_ports || failed=$((failed + 1))
+  configure_planet_crafter_ports || failed=$((failed + 1))
 
   if [[ ${failed} -gt 0 ]]; then
     fail "Firewall configuration failed for ${failed} target group(s)"
