@@ -14,6 +14,13 @@ The game has no official dedicated server. **No image is built in this repositor
   Download the game on a PC with the account that owns it and copy it to the VPS with `pc/updateGaming.sh`.
 - Do not use the image's `STEAM_USER` download mode on the VPS: it leaves a Steam session in `/data/home`.
 
+## Known issue: game 2.206
+
+The game was updated on 2026-12-08 (version 2.206, Unity 6000.3, build `27227092`). Server `0.8.10` fails to read these files
+(`read-game: PlayerSettings is not Unity 6000.3.27f2's`) and the container does not start. This is an upstream issue, tracked in the
+upstream repository (issue 22): wait for a server release that supports 2.206, then change the image tag in `docker-compose.yml`.
+Downgrading the game does not help, because players' clients update automatically and must match the server version.
+
 ## Prerequisites
 
 1. On the PC, enable the target and run the updater (it asks for the Steam password and Steam Guard code in the terminal):
@@ -52,6 +59,32 @@ While `/game` is empty the server exits with `no game in /game` and `restart: un
 
 If the first start finds no save in `/data/worlds`, it creates a new world (planet Prime by default; uncomment `command` in the compose
 file to choose another planet, for example `--planet Selenea`). If saves exist, the most recent one is loaded.
+
+## DLC planets
+
+- **Nothing more to download or copy.** The DLC are Steam apps without a depot of their own: the planets' scenes are in the base
+  game's depot (`1284192`), so `pc/updateGaming.sh` already fetches everything. The server reads them when it extracts the tables.
+- **Supported by server `0.8.10`:** Humble and Toxicity. Magnetaris (released 2026-12-08) is not known to this version. Check the
+  upstream release notes before declaring it.
+- **Ownership is your declaration.** The server cannot ask Steam about an account (it runs with `PCDS_STEAM=off`), so list the DLC
+  planets you own in the rule `world.dlcPlanets`. It is empty by default; a world on a DLC planet does not start unless the planet is
+  listed, and players can only travel to the listed ones.
+- **Set it while the server runs** (the command talks to the admin API; it applies at once and is saved in `/data/rules.json`):
+
+  ```bash
+  docker exec -u 1000:1000 planet-crafter pcds rules set world.dlcPlanets=Humble,Toxicity
+  docker exec -u 1000:1000 planet-crafter pcds rules set world.dlcPlanets=null   # back to none
+  ```
+
+  `/api/status` shows the planets as `dlcPlanets`.
+- **Importing a save made on a DLC planet:** that world refuses to start until the planet is listed, so the server never becomes
+  reachable for the command above. Stop the container and write the rule in `/data/rules.json` first (upstream format: dotted rule
+  names as keys, for example `{"world.dlcPlanets": ["Humble", "Toxicity"]}`; untested here), then start the server.
+- **New worlds** on a DLC planet cannot be created with `world new --planet` (Prime and Selenea only): import a save made on that planet.
+- A DLC world needs the planet's ground in the tables. After a game update, run `docker restart planet-crafter` so the tables are
+  extracted again; a world on a DLC planet with empty ground would run on an empty planet.
+- There is no compose variable for this: the rule lives in `rules.json`, not in `server.env`, and a name in `server.env` that is not a
+  setting stops the server at start.
 
 ## Network
 
@@ -114,6 +147,8 @@ docker run --rm -it --read-only --cap-drop ALL --security-opt no-new-privileges:
 | Empty `/game` exits 1 with `no game in /game` | done |
 | `worlds`, `backup list`, `doctor`, `check-settings` without a game | done |
 | `docker compose config` | not done (Compose plugin missing locally) |
-| Table extraction, save, restart persistence with real game files | to do (needs the game files) |
-| Game version vs upstream "tested with 2.103" | to do |
+| Table extraction, save, restart persistence with real game files | to do (needs the game files and a server release that supports 2.206) |
+| DLC planets (Humble, Toxicity): `world.dlcPlanets`, DLC world import | to do (needs the game files) |
+| `rules set` before the first start | not possible: it needs the running server (checked) |
+| Game version vs upstream "tested with 2.103" | blocked: current game is 2.206 and server `0.8.10` cannot read it |
 | Real connection by IP from a second client | to do |
